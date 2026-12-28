@@ -1,0 +1,4 @@
+rpm-build-*/
+__pycache__/
+*.pyc
+epites.log

@@ -1,0 +1,25 @@
+#!/usr/bin/python3 -I
+"""Installed, root-owned helper. Only signed, newer PantherPrint packages are accepted."""
+import os
+import sys
+
+if os.geteuid() != 0:
+    sys.exit("A telepítősegédet a rendszer jogosultságkezelőjével kell indítani.")
+
+# Do not inherit user-controlled tool paths, Python settings or temporary paths.
+os.environ.clear()
+os.environ.update(PATH="/usr/sbin:/usr/bin:/sbin:/bin", HOME="/root",
+                  LANG="C.UTF-8", TMPDIR="/tmp")
+sys.path.insert(0, "/usr/share/pantherprint")
+
+import json
+from pp_update_backend import install_update_privileged
+
+try:
+    if len(sys.argv) != 2 or len(sys.argv[1]) > 16384:
+        raise ValueError("Hibás frissítési kérés")
+    target = install_update_privileged(json.loads(sys.argv[1]))
+    print("PPPRIV_OK:" + json.dumps(target), flush=True)
+except Exception as exc:
+    print("PPPRIV_ERROR:" + str(exc), file=sys.stderr, flush=True)
+    sys.exit(1)

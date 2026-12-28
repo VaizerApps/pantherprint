@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=PantherPrint
+GenericName=Print and scan manager
+GenericName[hu]=Nyomtatás- és szkenneléskezelő
+Comment[hu]=Nyomtatókarbantartás és tintaszintfigyelés
+Comment=Printer maintenance and document scanning
+Exec=/usr/share/pantherprint/pantherprint.py
+Icon=pantherprint
+Terminal=false
+Categories=Utility;HardwareSettings;

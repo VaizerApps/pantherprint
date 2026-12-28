@@ -1,0 +1,23 @@
+name: Build Debian package
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and inspect DEB
+        run: |
+          python3 debian/build-deb.py --output "$RUNNER_TEMP/deb"
+          dpkg-deb --info "$RUNNER_TEMP"/deb/*.deb
+          dpkg-deb --contents "$RUNNER_TEMP"/deb/*.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pantherprint-deb
+          path: ${{ runner.temp }}/deb/*.deb
+          if-no-files-found: error
