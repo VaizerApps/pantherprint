@@ -12,7 +12,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.5.0~beta.38-1"
+VERSION = "0.5.0~beta.39-1"
 
 def tar_bytes(directory):
     stream = io.BytesIO()

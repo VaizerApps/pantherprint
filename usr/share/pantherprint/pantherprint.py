@@ -7,7 +7,7 @@
 import sys, os, re, json, datetime, shutil
 from pathlib import Path
 
-APP_DISPLAY_VERSION = "0.5.0 Beta 38"
+APP_DISPLAY_VERSION = "0.5.0 Beta 39"
 
 def format_pdf_page_size(value):
     """Convert pdfinfo points to millimetres, preserving the reported paper name."""
@@ -1876,7 +1876,7 @@ if len(sys.argv)>1 and sys.argv[1]=='--driver-info':
 
 
 UPDATE_URL='https://drive.google.com/uc?export=download&id=1DusjN7Pu3kaJ0FKvB8YYJZ_EwnpgVz9_'
-UPDATE_VERSION='0.5.0-beta.38'
+UPDATE_VERSION='0.5.0-beta.39'
 # Pinned release signing key.
 def package_download(stream, progress, package):
     import hashlib

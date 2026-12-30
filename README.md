@@ -1,43 +1,36 @@
-# PantherPrint
+# PantherPrint Beta 39
 
-Graphical printer monitoring, maintenance and document scanning for Linux. PantherScan and document conversion are included. Supported output formats include PDF, DOCX, ODT, XLSX, ODS, TXT, RTF, PPTX and ODP, depending on the input and installed tools.
+Linuxos nyomtatókezelés, PantherScan és dokumentumkonvertálás.
 
-## Beta 38
+A Beta 39 blackPantherOS 22.1 és WinShell 27.1 alatt az elérhető natív
+urpmi csomagkezelőt használja az RPM-frissítéshez. A csomag SHA-256 és
+külön GPG-aláírásának ellenőrzése megmarad.
 
-- RPM requires the system printing capability on blackPantherOS.
-- Debian package requires CUPS and the Qt 6 Python bindings.
-- The Debian package has been built and structurally checked. Installation, printing and scanning on Debian still need hardware testing.
-- The HP M1536dnf scanner I/O issue and unknown Epson ink levels remain under investigation.
+## Csomagok
 
-## Packages
+A `dist/` mappában található az RPM, a külön GPG-aláírás, a DEB és a
+SHA256SUMS. A DEB nincs külön GPG-aláírással ellátva. A Debian rendszeren
+végzett tényleges nyomtatási és szkennelési próba még szükséges.
 
-The `dist/` directory contains the Beta 38 RPM and its detached signature, and the Debian package. The DEB is not signed with the PantherPrint release key. Its SHA-256 is listed in `dist/SHA256SUMS`.
-
-On Debian, install the downloaded package with:
+Debian alatt a csomag telepítése a letöltés mappájából
 
 ```sh
-sudo apt install ./pantherprint_0.5.0~beta.38-1_all.deb
+sudo apt install ./pantherprint_0.5.0~beta.39-1_all.deb
 ```
 
-## Build
+## DEB építése
 
 ```sh
 python3 debian/build-deb.py --output /path/to/empty/output
 ```
 
-The build script uses dpkg-deb when available and otherwise creates a standard Debian archive with Python. GitHub Actions also inspects the package with dpkg-deb. Debian source packaging files are in `debian/`.
+A GitHub Actions a csomagot dpkg-deb segítségével is ellenőrzi.
 
-For RPM, run `bash rpm-epites.sh` on a system with RPM build tools.
+## RPM kiadása
 
-## Website
+A natív RPM-aláírás, a külön GPG-aláírás és a jegyzék sorrendje a
+`kiadas/Beta39-kiadas.md` fájlban olvasható.
 
-Open `docs/index.html` for the bilingual website preview. The **Publish website** GitHub Actions workflow deploys it to GitHub Pages when Pages is configured to use GitHub Actions. Run the workflow manually to publish.
+## Fejlesztők
 
-## Developers
-
-- Vaizer Ákos
-- Ferenczi Gábor
-
-## License
-
-GPL-3.0. See the licenses under `usr/share/licenses/`. Bundled third-party components retain their respective licenses.
+Vaizer Ákos · Ferenczi Gábor

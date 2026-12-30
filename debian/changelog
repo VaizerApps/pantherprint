@@ -1,3 +1,9 @@
+pantherprint (0.5.0~beta.39-1) unstable; urgency=medium
+
+  * Use native package manager on blackPantherOS for RPM updates.
+
+ -- PantherPrint contributors <noreply@github.com>  Wed, 30 Dec 2026 21:00:00 +0100
+
 pantherprint (0.5.0~beta.38-1) unstable; urgency=medium
 
   * Automatically configure verified network IPP printers.

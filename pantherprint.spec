@@ -1,10 +1,10 @@
 Name:           pantherprint
 Version:        0.5.0
-Release:        0.beta.38
+Release:        0.beta.39
 Summary:        Nyomtató- és szkennerkezelés
 License:        GPL-3.0-only
 BuildArch:      noarch
-Source0:        PantherPrint-kozos-beta38.tar.gz
+Source0:        PantherPrint-kozos-beta39.tar.gz
 AutoReqProv:    no
 Requires:       python3
 Requires:       python3-pyside6-core
@@ -27,7 +27,7 @@ Requires:       gnupg2
 PantherPrint és PantherScan közös forrásból, grafikus kiegészítőtelepítéssel.
 
 %prep
-%setup -q -n PantherPrint-kozos-beta38
+%setup -q -n PantherPrint-kozos-beta39
 
 %build
 

@@ -168,6 +168,26 @@ def read_regular_file(path, limit):
         os.close(fd)
 
 
+def native_rpm_installer():
+    """Select the system urpmi only on supported blackPanther releases."""
+    try:
+        import platform
+        release = platform.freedesktop_os_release()
+        if release.get("ID") != "blackpantheros" or release.get("VERSION_ID") not in ("22.1", "27.1"):
+            return None
+        for path in ("/usr/sbin/urpmi", "/usr/bin/urpmi"):
+            try:
+                info = os.stat(path)
+            except OSError:
+                continue
+            if (stat.S_ISREG(info.st_mode) and info.st_uid == 0
+                    and not info.st_mode & 0o022 and os.access(path, os.X_OK)):
+                return [path, "--auto", "--no-uninstall"]
+    except (OSError, ValueError):
+        pass
+    return None
+
+
 def install_update_privileged(request):
     """Run only inside the installed, administrator-authorized helper."""
     if os.geteuid() != 0:
@@ -186,7 +206,7 @@ def install_update_privileged(request):
         raise ValueError("Hibás csomagformátum")
     signature = read_regular_file(sidecar, SIGNATURE_LIMIT)
     verify_release_signature(payload, signature)
-    program = require("pkcon")
+    native = native_rpm_installer() if fmt == "rpm" else None
     # The privileged helper stages only verified bytes in a root-owned directory.
     with tempfile.TemporaryDirectory(prefix="pantherprint-update-") as directory:
         root = Path(directory)
@@ -200,10 +220,18 @@ def install_update_privileged(request):
         before = installed_identity(fmt)
         if version_key(target[-1]) <= version_key(before[-1]):
             raise ValueError("A célverzió nem újabb a telepítettnél")
-        command = [program, "--noninteractive", "--allow-untrusted", "install-local", str(staged)]
+        if native:
+            # Keep urpmi's normal signature checks and dependency resolution.
+            command = [*native, str(staged)]
+            environment = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root",
+                           "LANG": "C", "LC_ALL": "C"}
+        else:
+            command = [require("pkcon"), "--noninteractive", "--allow-untrusted",
+                       "install-local", str(staged)]
+            environment = None
         result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, errors="replace",
-                                start_new_session=True, check=False)
+                                start_new_session=True, check=False, env=environment)
         if result.stdout:
             print(result.stdout[-65536:], flush=True)
         if result.returncode != 0:

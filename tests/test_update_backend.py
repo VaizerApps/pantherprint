@@ -48,6 +48,9 @@ class VersionTests(unittest.TestCase):
 class InstallTests(unittest.TestCase):
 
     def setUp(self):
+        self.native_patch = patch.object(backend, "native_rpm_installer", return_value=None)
+        self.native_patch.start()
+        self.addCleanup(self.native_patch.stop)
         self.uid_patch = patch.object(backend.os, "geteuid", return_value=0)
         self.uid_patch.start()
         self.addCleanup(self.uid_patch.stop)
