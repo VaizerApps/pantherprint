@@ -7,7 +7,7 @@
 import sys, os, re, json, datetime, shutil
 from pathlib import Path
 
-APP_DISPLAY_VERSION = "0.5.0 Beta 37"
+APP_DISPLAY_VERSION = "0.5.0 Beta 38"
 
 def format_pdf_page_size(value):
     """Convert pdfinfo points to millimetres, preserving the reported paper name."""
@@ -1876,7 +1876,7 @@ if len(sys.argv)>1 and sys.argv[1]=='--driver-info':
 
 
 UPDATE_URL='https://drive.google.com/uc?export=download&id=1DusjN7Pu3kaJ0FKvB8YYJZ_EwnpgVz9_'
-UPDATE_VERSION='0.5.0-beta.37'
+UPDATE_VERSION='0.5.0-beta.38'
 # Pinned release signing key.
 def package_download(stream, progress, package):
     import hashlib
@@ -4590,6 +4590,37 @@ class PantherPrint(W.QWidget):
             if not hasattr(self,'usb_fingerprint'): self.usb_fingerprint=self.connected_usb()
             self.status.setText(tr('Nyomtatók keresése (USB és hálózat)…'))
             self.run(sys.executable,[os.path.abspath(__file__),'--discover'],'discover',90000)
+    def auto_setup_queue(self):
+        if '--demo' in sys.argv:
+            return
+        if self.active:
+            C.QTimer.singleShot(3000,self.auto_setup_queue)
+            return
+        meta=self.meta()
+        uri=meta.get('cups','')
+        if meta.get('queue') or not uri.startswith(('ipp://','ipps://')):
+            return
+        from urllib.parse import urlsplit
+        import ipaddress
+        try:
+            parsed=urlsplit(uri)
+            ipaddress.IPv4Address(parsed.hostname or '')
+            if parsed.path not in ('/ipp/print','/ipp'):
+                return
+        except ValueError:
+            return
+        tried=getattr(self,'queue_setup_tried',set())
+        if uri in tried:
+            return
+        tried.add(uri)
+        self.queue_setup_tried=tried
+        helper='/usr/libexec/pantherprint/pp-queue-helper'
+        if not os.path.isfile(helper) or not os.path.isfile('/usr/bin/pkexec'):
+            self.status.setText(tr('A nyomtatási sor automatikus beállításához jogosultságkezelő szükséges.'))
+            return
+        self.status.setText(tr('Nyomtatási sor automatikus beállítása…'))
+        self.run('/usr/bin/pkexec',[helper,uri],'queue-setup',90000)
+
     def is_laser(self): return self.meta().get('brand')=='kyocera' or bool(getattr(self,'toner',False))
     def meta(self):
         i=self.printers.currentIndex()
@@ -4866,6 +4897,14 @@ class PantherPrint(W.QWidget):
             if self.mode=='levels' and self.meta().get('brand')=='kyocera':
                 self.level_failure(tr('A tonerlekérdezés megszakadt vagy túllépte az időkorlátot.')); return
             self.status.setText(tr('A művelet állapota bizonytalan. Ellenőrizd a nyomtató kijelzőjét.')); return
+        if self.mode=='queue-setup':
+            match=re.search(r'^PPQUEUE_OK:([A-Za-z0-9_-]+)$',out,re.M)
+            if code==0 and exitstatus==C.QProcess.NormalExit and match and not self.timedout:
+                self.status.setText(tr('A nyomtatási sor elkészült: ')+match[1])
+                self.discover()
+            else:
+                self.status.setText(tr('A nyomtatási sor beállítása nem sikerült. ')+out.strip()[-500:])
+            return
         if self.mode=='discover':
             records=[]
             for line in out.splitlines():
@@ -4886,6 +4925,7 @@ class PantherPrint(W.QWidget):
             if self.printers.count():
                 self.select(save=False)
                 C.QTimer.singleShot(500,self.prompt_query_tools)
+                C.QTimer.singleShot(1200,self.auto_setup_queue)
             else:
                 self.details_box.clear(); self.details_box.hide(); self.details_toggle.hide()
                 self.usb_state=False; self.jobs=[]; self.align_supported=False; self.reconnect_pending=False

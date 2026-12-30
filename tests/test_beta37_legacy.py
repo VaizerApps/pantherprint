@@ -33,8 +33,8 @@ class Beta37Compatibility(unittest.TestCase):
         self.assertGreater(version_key(release.VERSION), version_key("0.5.0-beta.35.1"))
         self.assertEqual(expected_filename(release.VERSION), release.FILENAME)
         app = (ROOT / "usr/share/pantherprint/pantherprint.py").read_text()
-        self.assertIn("UPDATE_VERSION='0.5.0-beta.37'", app)
-        self.assertIn('APP_DISPLAY_VERSION = "0.5.0 Beta 37"', app)
+        self.assertIn("UPDATE_VERSION='0.5.0-beta.38'", app)
+        self.assertIn('APP_DISPLAY_VERSION = "0.5.0 Beta 38"', app)
 
     def test_invalid_ids_rejected(self):
         for a, b in (("bad", "abcdefghijkl"), ("abcdefghijk", "abcdefghijk")):

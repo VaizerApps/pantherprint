@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "channel": "beta",
+  "available": true,
+  "version": "0.5.0-beta.38",
+  "package": {
+    "test_only": false,
+    "id": "102t-MNTqkCCev9VjcWZ-Skklm967a4lH",
+    "signature_id": "1ynbr1hUaLvdxROUU-8ZK6X5z9OxxQvWs",
+    "sha256": "9b35994849510467e32a42f1644ecb2f2df86f09fecee0dd262382d4a39860de",
+    "size": 4540671,
+    "filename": "pantherprint-0.5.0-0.beta.38.noarch.rpm"
+  },
+  "changelog": "Beta 38 – Automatikus IPP nyomtatófelvétel és CUPS-indítás."
+}

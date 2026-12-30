@@ -2,7 +2,7 @@
 
 Graphical printer monitoring, maintenance and document scanning for Linux. PantherScan and document conversion are included. Supported output formats include PDF, DOCX, ODT, XLSX, ODS, TXT, RTF, PPTX and ODP, depending on the input and installed tools.
 
-## Beta 37
+## Beta 38
 
 - RPM requires the system printing capability on blackPantherOS.
 - Debian package requires CUPS and the Qt 6 Python bindings.
@@ -11,12 +11,12 @@ Graphical printer monitoring, maintenance and document scanning for Linux. Panth
 
 ## Packages
 
-The `dist/` directory contains the Beta 37 RPM and its detached signature, and the Debian package. The DEB is not signed with the PantherPrint release key. Its SHA-256 is listed in `dist/SHA256SUMS`.
+The `dist/` directory contains the Beta 38 RPM and its detached signature, and the Debian package. The DEB is not signed with the PantherPrint release key. Its SHA-256 is listed in `dist/SHA256SUMS`.
 
 On Debian, install the downloaded package with:
 
 ```sh
-sudo apt install ./pantherprint_0.5.0~beta.37-1_all.deb
+sudo apt install ./pantherprint_0.5.0~beta.38-1_all.deb
 ```
 
 ## Build

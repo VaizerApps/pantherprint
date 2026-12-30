@@ -1,0 +1,150 @@
+#!/usr/bin/python3 -I
+"""Create a driverless CUPS queue for a verified private-network IPP printer."""
+import ipaddress
+import os
+import re
+import struct
+import subprocess
+import sys
+import urllib.request
+from urllib.parse import urlsplit
+
+NETWORKS = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+
+
+def validate_uri(uri):
+    if not isinstance(uri, str) or len(uri) > 160:
+        raise ValueError("Invalid printer address")
+    p = urlsplit(uri)
+    if (p.scheme not in ("ipp", "ipps") or p.username or p.password or p.query or p.fragment
+            or p.path not in ("/ipp/print", "/ipp") or p.port not in (None, 631, 443)):
+        raise ValueError("Unsupported printer address")
+    address = ipaddress.ip_address(p.hostname or "")
+    if address.version != 4 or not any(address in net for net in NETWORKS):
+        raise ValueError("A private IPv4 printer address is required")
+    if p.netloc != str(address) + (":" + str(p.port) if p.port else ""):
+        raise ValueError("Invalid printer host")
+    return p
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def attribute(tag, name, value):
+    name, value = name.encode("ascii"), value.encode("utf-8")
+    return bytes([tag]) + struct.pack("!H", len(name)) + name + struct.pack("!H", len(value)) + value
+
+
+def ipp_attributes(body):
+    if len(body) < 9 or body[0] not in (1, 2) or body[2:4] != b"\x00\x00":
+        raise ValueError("Invalid IPP response")
+    pos, name, attrs = 8, "", {}
+    while pos < len(body):
+        tag = body[pos]
+        pos += 1
+        if tag == 3:
+            return attrs
+        if tag <= 15:
+            name = ""
+            continue
+        if pos + 2 > len(body):
+            break
+        size = int.from_bytes(body[pos:pos+2], "big")
+        pos += 2
+        if pos + size + 2 > len(body):
+            break
+        if size:
+            name = body[pos:pos+size].decode("ascii", "replace")
+        pos += size
+        size = int.from_bytes(body[pos:pos+2], "big")
+        pos += 2
+        if pos + size > len(body):
+            break
+        value = body[pos:pos+size]
+        pos += size
+        attrs.setdefault(name, []).append(value)
+    raise ValueError("Incomplete IPP response")
+
+
+def verify_printer(uri):
+    p = validate_uri(uri)
+    data = (b"\x02\x00\x00\x0b\x00\x00\x00\x01\x01"
+            + attribute(0x47, "attributes-charset", "utf-8")
+            + attribute(0x48, "attributes-natural-language", "en")
+            + attribute(0x45, "printer-uri", uri)
+            + attribute(0x44, "requested-attributes", "ipp-features-supported")
+            + attribute(0x44, "", "document-format-supported")
+            + attribute(0x44, "", "printer-make-and-model") + b"\x03")
+    url = ("https" if p.scheme == "ipps" else "http") + "://" + p.hostname + ":" + str(p.port or 631) + p.path
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/ipp"})
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    with opener.open(req, timeout=8) as response:
+        if "application/ipp" not in response.headers.get("Content-Type", "").lower():
+            raise ValueError("Not an IPP response")
+        attrs = ipp_attributes(response.read(65536))
+    features = attrs.get("ipp-features-supported", [])
+    formats = attrs.get("document-format-supported", [])
+    if not attrs.get("printer-make-and-model") or not (
+            b"ipp-everywhere" in features or b"image/pwg-raster" in formats):
+        raise ValueError("Driverless IPP support could not be verified")
+
+
+def create_queue(uri):
+    p = validate_uri(uri)
+    verify_printer(uri)
+    import cups
+    cups.setPasswordCB(lambda prompt: None)
+    try:
+        conn = cups.Connection()
+    except RuntimeError:
+        # Start an installed CUPS service only after graphical authorization.
+        systemctl = next((p for p in ("/usr/bin/systemctl", "/bin/systemctl") if os.access(p, os.X_OK)), None)
+        if not systemctl:
+            raise ValueError("CUPS is unavailable and systemctl is missing")
+        subprocess.run([systemctl, "start", "cups.service"], check=True, timeout=30,
+                       stdin=subprocess.DEVNULL, env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"})
+        conn = cups.Connection()
+    queues = conn.getPrinters()
+    for name, info in queues.items():
+        existing = info.get("device-uri", "")
+        try:
+            e = urlsplit(existing)
+            if e.scheme in ("ipp", "ipps") and e.hostname == p.hostname and e.path == p.path:
+                return name
+        except ValueError:
+            continue
+    base = "PantherPrint_" + p.hostname.replace(".", "_")
+    taken = {n.lower() for n in list(queues) + list(conn.getClasses())}
+    name = base
+    for i in range(1, 101):
+        if name.lower() not in taken:
+            break
+        name = base + "_" + str(i)
+    else:
+        raise ValueError("No free queue name")
+    command = next((p for p in ("/usr/sbin/lpadmin", "/usr/bin/lpadmin") if os.access(p, os.X_OK)), None)
+    if not command:
+        raise ValueError("lpadmin is missing")
+    subprocess.run([command, "-p", name, "-E", "-v", uri, "-m", "everywhere"],
+                   check=True, timeout=45, stdin=subprocess.DEVNULL,
+                   env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root", "LC_ALL": "C"})
+    if name not in conn.getPrinters():
+        raise ValueError("CUPS queue could not be verified")
+    return name
+
+
+def main():
+    if os.geteuid() != 0 or len(sys.argv) != 2:
+        return 2
+    try:
+        print("PPQUEUE_OK:" + create_queue(sys.argv[1]), flush=True)
+        return 0
+    except Exception as exc:
+        print("Queue setup failed: " + str(exc), file=sys.stderr, flush=True)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
